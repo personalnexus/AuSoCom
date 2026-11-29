@@ -19,7 +19,7 @@ public partial class MainWindow : Window
         private readonly ApplicationSettingsStore _applicationSettingsStore = new();
         private readonly ApplicationSettingsDocument _applicationSettings = new();
         private readonly SceneApplicationService _sceneService = new();
-        private readonly IAudioEngine _audio = new NAudioEngine();
+        private readonly IAudioEngine _audio = AudioEngineFactory.Create();
         private readonly SettingsDocument _settings = new();
         private readonly DispatcherTimer _filePlayerTimer = new()
         {
@@ -42,9 +42,11 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _filePlayerTimer.Tick += FilePlayerTimerTick;
+        _audio.PlaybackFailed += AudioPlaybackFailed;
         Closed += (_, _) =>
         {
             _filePlayerTimer.Stop();
+            _audio.PlaybackFailed -= AudioPlaybackFailed;
             _audio.Dispose();
         };
             try
@@ -438,6 +440,11 @@ public partial class MainWindow : Window
             if (!_isFileProgressSeeking)
                 _filePlayerPosition = GetCurrentFilePosition();
             UpdateFilePlayerDisplay(updateSlider: !_isFileProgressSeeking);
+        }
+
+        private void AudioPlaybackFailed(Exception exception)
+        {
+            Dispatcher.UIThread.Post(() => ShowError("Playback failed", exception.Message));
         }
 
         private void SeekFilePreview()

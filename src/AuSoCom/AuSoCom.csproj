@@ -1,10 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <OutputType Condition="'$(RuntimeIdentifier)' != 'osx-arm64' and '$(RuntimeIdentifier)' != 'osx-x64'">WinExe</OutputType>
+    <OutputType Condition="'$(RuntimeIdentifier)' == 'osx-arm64' or '$(RuntimeIdentifier)' == 'osx-x64'">Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationManifest Condition="'$(RuntimeIdentifier)' != 'osx-arm64' and '$(RuntimeIdentifier)' != 'osx-x64'">app.manifest</ApplicationManifest>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
@@ -23,6 +24,8 @@
     </PackageReference>
     <PackageReference Include="NAudio" Version="2.2.1" />
     <PackageReference Include="NAudio.Asio" Version="2.2.1" />
+    <PackageReference Include="NLayer.NAudioSupport" Version="2.0.1" />
+    <PackageReference Include="PortAudioSharp2" Version="1.0.6" />
   </ItemGroup>
 
   <ItemGroup>
@@ -32,4 +35,21 @@
   <ItemGroup>
     <AvaloniaResource Include="..\..\res\icons\*.axaml" Link="res\icons\%(Filename)%(Extension)" />
   </ItemGroup>
+
+  <Target Name="CreateMacOSAppBundle"
+          AfterTargets="Publish"
+          Condition="('$(RuntimeIdentifier)' == 'osx-arm64' or '$(RuntimeIdentifier)' == 'osx-x64') and '$(OS)' == 'Unix'">
+    <PropertyGroup>
+      <MacOSAppBundle>$(PublishDir)AuSoCom.app</MacOSAppBundle>
+    </PropertyGroup>
+    <ItemGroup>
+      <MacOSPublishFile Include="$(PublishDir)**\*" Exclude="$(MacOSAppBundle)\**\*" />
+    </ItemGroup>
+    <MakeDir Directories="$(MacOSAppBundle)\Contents\MacOS" />
+    <Copy SourceFiles="@(MacOSPublishFile)"
+          DestinationFiles="@(MacOSPublishFile->'$(MacOSAppBundle)\Contents\MacOS\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\macOS\Info.plist"
+          DestinationFiles="$(MacOSAppBundle)\Contents\Info.plist" />
+    <Exec Command="chmod +x &quot;$(MacOSAppBundle)\Contents\MacOS\AuSoCom&quot;" />
+  </Target>
 </Project>

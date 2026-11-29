@@ -7,6 +7,26 @@ namespace AuSoComTests;
 public sealed class ApplicationSettingsStoreTests
 {
     [TestMethod]
+    public void SaveCreatesItsParentDirectory()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"ausocom-{Guid.NewGuid():N}");
+        var settingsPath = Path.Combine(directory, "nested", "AuSoCom.appsettings.json");
+
+        try
+        {
+            var store = new ApplicationSettingsStore(settingsPath);
+            store.Save(new ApplicationSettingsDocument());
+
+            File.Exists(settingsPath).Should().BeTrue();
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void RecentFilesAreDeduplicatedAndLimitedToFourteenAcrossSaveAndLoad()
     {
         var settingsPath = Path.Combine(Path.GetTempPath(), $"ausocom-{Guid.NewGuid():N}.appsettings.json");

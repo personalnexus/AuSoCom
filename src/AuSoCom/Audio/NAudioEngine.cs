@@ -8,6 +8,12 @@ namespace AuSoCom.Audio;
 
 public sealed class NAudioEngine : IAudioEngine
 {
+    public event Action<Exception>? PlaybackFailed
+    {
+        add { }
+        remove { }
+    }
+
     private const int SceneSampleRate = 44100;
     private static readonly WaveFormat SceneWaveFormat =
         WaveFormat.CreateIeeeFloatWaveFormat(SceneSampleRate, 2);

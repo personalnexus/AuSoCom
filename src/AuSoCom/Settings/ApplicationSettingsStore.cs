@@ -14,13 +14,15 @@ public sealed class ApplicationSettingsStore
 
     public ApplicationSettingsStore(string? path = null)
     {
-        _path = path ?? Path.Combine(AppContext.BaseDirectory, "AuSoCom.appsettings.json");
+        _path = path ?? ApplicationSettingsPathProvider.GetPath();
     }
 
     public ApplicationSettingsDocument Load()
     {
         if (!File.Exists(_path))
+        {
             return new ApplicationSettingsDocument();
+        }
 
         using var stream = File.OpenRead(_path);
         var settings = JsonSerializer.Deserialize<ApplicationSettingsDocument>(stream, Options)
@@ -32,13 +34,22 @@ public sealed class ApplicationSettingsStore
     public void Save(ApplicationSettingsDocument settings)
     {
         settings.NormalizeRecentFiles();
+        var directory = Path.GetDirectoryName(_path);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
         var temporaryPath = _path + ".tmp";
         using (var stream = File.Create(temporaryPath))
             JsonSerializer.Serialize(stream, settings, Options);
 
         if (File.Exists(_path))
+        {
             File.Replace(temporaryPath, _path, null);
+        }
         else
+        {
             File.Move(temporaryPath, _path);
+        }
     }
 }

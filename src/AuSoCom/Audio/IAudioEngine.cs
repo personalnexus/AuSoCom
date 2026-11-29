@@ -10,6 +10,8 @@ public readonly record struct AudioDeviceDescriptor(
 
 public interface IAudioEngine : IDisposable
 {
+    event Action<Exception>? PlaybackFailed;
+
     IReadOnlyList<AudioDeviceDescriptor> GetInputDevices();
     IReadOnlyList<AudioDeviceDescriptor> GetOutputDevices();
     IReadOnlyList<string> GetAsioDrivers();
